@@ -39,9 +39,9 @@ main{overflow:hidden}
 .page{padding:calc(26px + var(--top)) 22px 40px;max-width:600px;margin:auto}
 .page>h1{font-size:40px}
 .page>p{margin-top:8px;color:var(--mut)}
-#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;width:100%;max-width:572px;margin:0 auto;padding:calc(8px + var(--top)) 14px 6px}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;width:100%;max-width:572px;margin:0 auto;padding:calc(16px + var(--top)) 14px 6px}
 #days button{z-index:1}
-#mark{position:absolute;left:14px;top:calc(8px + var(--top));width:calc((100% - 28px)/7);height:50px;background:var(--fl) center/46px no-repeat;will-change:transform}
+#mark{position:absolute;left:14px;top:calc(16px + var(--top));width:calc((100% - 28px)/7);height:50px;background:var(--fl) center/46px no-repeat;will-change:transform}
 #days button{height:50px;font-size:15px;color:var(--mut);display:grid;place-items:center;position:relative}
 #days button[aria-pressed=true]{color:var(--ink);font-weight:600}
 #days .now:not([aria-pressed=true])::after{content:"";position:absolute;bottom:6px;width:4px;height:4px;border-radius:50%;background:var(--plum)}
@@ -82,12 +82,12 @@ nav button[aria-current=page]{font-weight:600;color:var(--ink)}
 .ev{display:grid;grid-template-columns:44px 1fr auto;gap:10px;width:100%;min-height:56px;align-items:center;text-align:left;border-bottom:1px solid var(--line);line-height:1.25}
 .ev b{font-weight:600}.ev small{font-size:15px;white-space:nowrap;color:var(--mut)}
 dialog{width:100%;max-width:none;height:100%;height:100dvh;max-height:none;margin:0;padding:0;border:0;color:var(--ink);background:#FFF}
-dialog[open]{display:grid}dialog:focus,dialog:focus-visible{outline:none}
+dialog[open]{display:grid}dialog:focus,dialog:focus-visible,#track:focus,#track:focus-visible,.view:focus-visible,.pane:focus-visible,#recbody:focus-visible{outline:none}
 dialog::backdrop{background:#FFF}
 .x{width:48px;height:48px;display:grid;place-items:center;border-radius:50%;flex:none}
 .x svg{width:22px;height:22px;stroke:currentColor;stroke-width:2.2;fill:none;stroke-linecap:round}
 #rec{grid-template-rows:auto minmax(0,1fr) auto}
-.rbar{background:var(--blush);padding:calc(6px + var(--top)) 22px 0 10px;display:flex;justify-content:space-between;align-items:center}
+.rbar{background:var(--blush);padding:calc(10px + var(--top)) 22px 0 10px;display:flex;justify-content:space-between;align-items:center}
 .rbar button:last-child{min-height:48px;font-weight:500}
 #recbody{overflow-y:auto;overscroll-behavior:contain}
 .rpic{background:var(--blush);padding:0 0 14px;margin-bottom:11px;position:relative}
@@ -134,6 +134,8 @@ dialog::backdrop{background:#FFF}
 #rec.fly,#rec.fly .rpic{background:transparent}#rec.fly::backdrop{background:transparent}
 .rpic{z-index:1}
 .air{position:fixed;left:0;right:0;top:0;overflow:hidden;pointer-events:none;z-index:9}.air img{position:absolute;object-fit:contain;will-change:transform;filter:drop-shadow(0 12px 12px rgba(60,20,35,.2))}
+#rec,#rec *{touch-action:pan-y}
+#rec.drag{box-shadow:0 0 40px rgba(60,20,35,.22)}#rec.drag::backdrop{background:transparent}
 </style>
 </head>
 <body>
@@ -160,7 +162,7 @@ dialog::backdrop{background:#FFF}
   </main>
   <nav aria-label="Main"><button data-v="day">Day</button><button data-v="week">Week</button><button data-v="groceries">Groceries</button><button data-v="prep">Prep</button></nav>
 </div>
-<dialog id="rec" tabindex="-1" autofocus aria-label="Recipe"><div class="rbar"><button class="x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><button id="swapgo"></button></div><div id="recbody"></div><div class="rfoot" id="rfoot"><button class="big" id="recgo"></button></div></dialog>
+<dialog id="rec" tabindex="-1" autofocus aria-label="Recipe"><div class="rbar"><button class="x" data-close aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4l-8 8 8 8"/></svg></button><button id="swapgo"></button></div><div id="recbody"></div><div class="rfoot" id="rfoot"><button class="big" id="recgo"></button></div></dialog>
 <dialog id="swap" tabindex="-1" autofocus aria-labelledby="swh"><div class="page" style="width:100%"><button class="x" data-closeswap aria-label="Close" style="margin-left:-12px"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><h1 id="swh"></h1><p id="swp"></p><div id="swl" style="margin-top:14px"></div></div></dialog>
 <dialog id="cook" tabindex="-1" autofocus aria-label="Cooking step by step">
   <div><div class="ctop"><button class="x" id="cookx" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><span id="cname"></span><span id="cnum"></span></div><div class="bar"><i id="cbar"></i></div></div>
@@ -238,6 +240,20 @@ function fly(row,out){const rec=$('#rec'),img=$('.rpic img'),ms=out?260:380,o={d
   else a.push(img.animate(d([{opacity:0,transform:'scale(.85)'},{opacity:1,transform:'none'}]),o));
   flying=true;return Promise.all(a.map(x=>x.finished)).catch(()=>{}).then(()=>{if(out&&rec.open)rec.close();a.forEach(x=>x.cancel());rec.classList.remove('fly');if(row){row.style.visibility='';img.style.visibility='';air.remove()}flying=false})}
 function shut(){if(flying)return;if(calm.matches)return $('#rec').close();const{id,s,day}=cur,top=$('#recbody').scrollTop<60;fly(top?rowPic(id,day,s):null,true)}
+/* swipe from left to right to go back: the recipe follows the finger and the list slides in under it */
+{const rec=$('#rec'),app=$('#app');let x0,y0,on=0,dx=0,past=[];
+const at=x=>{const w=innerWidth;rec.style.transform=`translateX(${x}px)`;app.style.transform=`translateX(${-.25*(w-x)}px)`};
+const end=()=>{rec.classList.remove('drag');rec.style.transform=app.style.transform=''};
+rec.addEventListener('touchstart',e=>{on=flying||e.touches.length>1?0:1;x0=e.touches[0].clientX;y0=e.touches[0].clientY;dx=0;past=[]},{passive:true});
+rec.addEventListener('touchmove',e=>{if(!on)return;const t=e.touches[0],x=t.clientX-x0,y=t.clientY-y0;
+  if(on===1){if(Math.hypot(x,y)<8)return;if(x<Math.abs(y)*1.2||!e.cancelable){on=0;return}on=2;x0=t.clientX;rec.classList.add('drag')}
+  e.preventDefault();dx=Math.max(0,t.clientX-x0);past.push([e.timeStamp,dx]);past=past.filter(p=>e.timeStamp-p[0]<90);at(dx)},{passive:false});
+const drop=e=>{if(on!==2){on=0;return}on=0;const w=innerWidth,a=past[0],v=a&&e.timeStamp-a[0]<140?(dx-a[1])/Math.max(1,e.timeStamp-a[0]):0,shutIt=e.type==='touchend'&&(v>.3||(dx>w*.4&&v>-.2)),to=shutIt?w:0;
+  if(calm.matches){end();if(shutIt)rec.close();return}
+  flying=true;const o={duration:shutIt?Math.max(140,Math.min(260,(w-dx)/Math.max(v,1.2))):260,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'};
+  const m=[rec.animate([{transform:`translateX(${dx}px)`},{transform:`translateX(${to}px)`}],o),app.animate([{transform:`translateX(${-.25*(w-dx)}px)`},{transform:`translateX(${-.25*(w-to)}px)`}],o)];
+  Promise.all(m.map(k=>k.finished)).catch(()=>{}).then(()=>{if(shutIt)rec.close();end();m.forEach(k=>k.cancel());flying=false})};
+rec.addEventListener('touchend',drop);rec.addEventListener('touchcancel',drop)}
 $('#rec').addEventListener('cancel',e=>{e.preventDefault();shut()});
 /* swap: only dishes made for that meal are offered, and whatever leaves the week stays in the library */
 $('#swapgo').onclick=()=>{const{id,s,day}=cur,r=R[id];
